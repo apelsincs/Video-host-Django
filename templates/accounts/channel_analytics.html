@@ -1,0 +1,386 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Аналитика канала - {{ user.username }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .analytics-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .analytics-header {
+        background: linear-gradient(135deg, #2D4628 0%, #E83100 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+    
+    .analytics-header h1 {
+        margin: 0;
+        font-size: 2.5rem;
+        font-weight: 700;
+    }
+    
+    .analytics-header p {
+        margin: 1rem 0 0 0;
+        font-size: 1.1rem;
+        opacity: 0.9;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(45, 70, 40, 0.15);
+    }
+    
+    .stat-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, #E83100, #FF6933);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2D4628;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-label {
+        color: #6c757d;
+        font-size: 1rem;
+        font-weight: 500;
+    }
+    
+    .chart-section {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .chart-section h3 {
+        color: #2D4628;
+        margin-bottom: 1.5rem;
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+    
+    .chart-placeholder {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border: 2px dashed #dee2e6;
+        border-radius: 10px;
+        padding: 3rem;
+        text-align: center;
+        color: #6c757d;
+    }
+    
+    .chart-placeholder i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        color: #E83100;
+    }
+    
+    .recent-activity {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .recent-activity h3 {
+        color: #2D4628;
+        margin-bottom: 1.5rem;
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+    
+    .activity-item {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        border-bottom: 1px solid rgba(232, 49, 0, 0.1);
+        transition: background-color 0.3s ease;
+    }
+    
+    .activity-item:last-child {
+        border-bottom: none;
+    }
+    
+    .activity-item:hover {
+        background-color: rgba(232, 49, 0, 0.05);
+    }
+    
+    .activity-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #E83100, #FF6933);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        margin-right: 1rem;
+        font-size: 1.2rem;
+    }
+    
+    .activity-content {
+        flex: 1;
+    }
+    
+    .activity-title {
+        font-weight: 600;
+        color: #2D4628;
+        margin-bottom: 0.25rem;
+    }
+    
+    .activity-time {
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+    
+    .back-button {
+        background: linear-gradient(135deg, #2D4628, #E83100);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 25px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.3s ease;
+        margin-bottom: 2rem;
+    }
+    
+    .back-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(45, 70, 40, 0.3);
+        color: white;
+        text-decoration: none;
+    }
+    
+    .back-button i {
+        margin-right: 0.5rem;
+    }
+    
+    @media (max-width: 768px) {
+        .analytics-container {
+            padding: 15px;
+        }
+        
+        .analytics-header {
+            padding: 1.5rem;
+        }
+        
+        .analytics-header h1 {
+            font-size: 2rem;
+        }
+        
+        .stats-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        .stat-card {
+            padding: 1rem;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-container">
+    <!-- Кнопка назад -->
+    <a href="{% url 'accounts:dashboard' %}" class="back-button">
+        <i class="fas fa-arrow-left"></i>
+        Назад в личный кабинет
+    </a>
+    
+    <!-- Заголовок аналитики -->
+    <div class="analytics-header">
+        <h1><i class="fas fa-chart-line me-3"></i>Аналитика канала</h1>
+        <p>Подробная статистика и метрики вашего канала</p>
+    </div>
+    
+    <!-- Основная статистика -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-video"></i>
+            </div>
+            <div class="stat-number">{{ channel_stats.total_videos|default:"0" }}</div>
+            <div class="stat-label">Всего видео</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-eye"></i>
+            </div>
+            <div class="stat-number">{{ channel_stats.total_views|default:"0" }}</div>
+            <div class="stat-label">Общие просмотры</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-heart"></i>
+            </div>
+            <div class="stat-number">{{ channel_stats.total_likes|default:"0" }}</div>
+            <div class="stat-label">Общие лайки</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-number">{{ channel_stats.subscribers|default:"0" }}</div>
+            <div class="stat-label">Подписчики</div>
+        </div>
+    </div>
+    
+    <!-- Графики и диаграммы -->
+    <div class="chart-section">
+        <h3><i class="fas fa-chart-bar me-2"></i>Динамика просмотров</h3>
+        <div class="chart-placeholder">
+            <i class="fas fa-chart-line"></i>
+            <h4>График просмотров</h4>
+            <p>Здесь будет отображаться динамика просмотров ваших видео</p>
+        </div>
+    </div>
+    
+    <div class="chart-section">
+        <h3><i class="fas fa-chart-pie me-2"></i>Распределение по категориям</h3>
+        <div class="chart-placeholder">
+            <i class="fas fa-chart-pie"></i>
+            <h4>Круговая диаграмма</h4>
+            <p>Распределение ваших видео по категориям</p>
+        </div>
+    </div>
+    
+    <!-- Последняя активность -->
+    <div class="recent-activity">
+        <h3><i class="fas fa-history me-2"></i>Последняя активность</h3>
+        {% if recent_activities %}
+            {% for activity in recent_activities %}
+            <div class="activity-item">
+                <div class="activity-icon">
+                    {% if activity.activity_type == 'video_upload' %}
+                        <i class="fas fa-video"></i>
+                    {% elif activity.activity_type == 'video_like' %}
+                        <i class="fas fa-heart"></i>
+                    {% elif activity.activity_type == 'video_comment' %}
+                        <i class="fas fa-comment"></i>
+                    {% elif activity.activity_type == 'subscription' %}
+                        <i class="fas fa-user-plus"></i>
+                    {% elif activity.activity_type == 'playlist_create' %}
+                        <i class="fas fa-list"></i>
+                    {% elif activity.activity_type == 'playlist_add' %}
+                        <i class="fas fa-plus"></i>
+                    {% elif activity.activity_type == 'video_share' %}
+                        <i class="fas fa-share"></i>
+                    {% else %}
+                        <i class="fas fa-info-circle"></i>
+                    {% endif %}
+                </div>
+                <div class="activity-content">
+                    <div class="activity-title">{{ activity.get_activity_type_display }}</div>
+                    <div class="activity-time">{{ activity.created_at|timesince }} назад</div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center text-muted py-4">
+                <i class="fas fa-inbox fa-3x mb-3"></i>
+                <p>Пока нет активности</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Анимация появления карточек
+    document.addEventListener('DOMContentLoaded', function() {
+        const statCards = document.querySelectorAll('.stat-card');
+        const chartSections = document.querySelectorAll('.chart-section');
+        const recentActivity = document.querySelector('.recent-activity');
+        
+        // Анимация статистики
+        statCards.forEach((card, index) => {
+            setTimeout(() => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(30px)';
+                card.style.transition = 'all 0.6s ease-out';
+                
+                setTimeout(() => {
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, 100);
+            }, index * 100);
+        });
+        
+        // Анимация графиков
+        setTimeout(() => {
+            chartSections.forEach((section, index) => {
+                setTimeout(() => {
+                    section.style.opacity = '0';
+                    section.style.transform = 'translateX(-30px)';
+                    section.style.transition = 'all 0.6s ease-out';
+                    
+                    setTimeout(() => {
+                        section.style.opacity = '1';
+                        section.style.transform = 'translateX(0)';
+                    }, 100);
+                }, index * 200);
+            });
+        }, 600);
+        
+        // Анимация активности
+        setTimeout(() => {
+            recentActivity.style.opacity = '0';
+            recentActivity.style.transform = 'translateY(30px)';
+            recentActivity.style.transition = 'all 0.6s ease-out';
+            
+            setTimeout(() => {
+                recentActivity.style.opacity = '1';
+                recentActivity.style.transform = 'translateY(0)';
+            }, 100);
+        }, 1000);
+    });
+</script>
+{% endblock %}

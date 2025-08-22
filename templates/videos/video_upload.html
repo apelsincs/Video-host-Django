@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Загрузить видео - YouTube Clone{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="h4 mb-0">
+                        <i class="fas fa-upload me-2"></i>Загрузить видео
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-8">
+                                <!-- Основная информация -->
+                                <div class="mb-3">
+                                    {{ form.title|as_crispy_field }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    {{ form.description|as_crispy_field }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    {{ form.category|as_crispy_field }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    {{ form.video_file|as_crispy_field }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    {{ form.thumbnail|as_crispy_field }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        {{ form.is_public }}
+                                        <label class="form-check-label" for="{{ form.is_public.id_for_label }}">
+                                            Сделать видео публичным
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <!-- Информация о загрузке -->
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <h6 class="card-title">
+                                            <i class="fas fa-info-circle me-2"></i>Информация
+                                        </h6>
+                                        <ul class="list-unstyled small">
+                                            <li class="mb-2">
+                                                <i class="fas fa-video me-1"></i>
+                                                Максимальный размер: 500MB
+                                            </li>
+                                            <li class="mb-2">
+                                                <i class="fas fa-clock me-1"></i>
+                                                Форматы: MP4, AVI, MOV, WMV, FLV, WebM, MKV
+                                            </li>
+                                            <li class="mb-2">
+                                                <i class="fas fa-image me-1"></i>
+                                                Превью: JPG, PNG, GIF (до 10MB)
+                                            </li>
+                                            <li class="mb-2">
+                                                <i class="fas fa-eye me-1"></i>
+                                                Приватные видео видны только вам
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <!-- Советы -->
+                                <div class="card mt-3">
+                                    <div class="card-body">
+                                        <h6 class="card-title">
+                                            <i class="fas fa-lightbulb me-2"></i>Советы
+                                        </h6>
+                                        <ul class="list-unstyled small">
+                                            <li class="mb-2">• Используйте привлекательные заголовки</li>
+                                            <li class="mb-2">• Добавьте подробное описание</li>
+                                            <li class="mb-2">• Выберите подходящую категорию</li>
+                                            <li class="mb-2">• Загрузите качественное превью</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'videos:home' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Отмена
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-upload me-2"></i>Загрузить видео
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Предварительный просмотр превью
+    document.getElementById('{{ form.thumbnail.id_for_label }}').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Создаем предварительный просмотр
+                let preview = document.getElementById('thumbnail-preview');
+                if (!preview) {
+                    preview = document.createElement('img');
+                    preview.id = 'thumbnail-preview';
+                    preview.className = 'img-thumbnail mt-2';
+                    preview.style.maxWidth = '200px';
+                    e.target.parentNode.appendChild(preview);
+                }
+                preview.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    // Проверка размера файла
+    document.getElementById('{{ form.video_file.id_for_label }}').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const maxSize = 500 * 1024 * 1024; // 500MB
+        
+        if (file && file.size > maxSize) {
+            alert('Размер файла превышает 500MB. Выберите файл меньшего размера.');
+            this.value = '';
+        }
+    });
+    
+    document.getElementById('{{ form.thumbnail.id_for_label }}').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const maxSize = 10 * 1024 * 1024; // 10MB
+        
+        if (file && file.size > maxSize) {
+            alert('Размер изображения превышает 10MB. Выберите файл меньшего размера.');
+            this.value = '';
+        }
+    });
+</script>
+{% endblock %}

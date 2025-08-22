@@ -1,0 +1,646 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Любимые видео - {{ user.username }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .liked-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .liked-header {
+        background: linear-gradient(135deg, #E83100 0%, #FF6933 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+    
+    .liked-header h1 {
+        margin: 0;
+        font-size: 2.5rem;
+        font-weight: 700;
+    }
+    
+    .liked-header p {
+        margin: 1rem 0 0 0;
+        font-size: 1.1rem;
+        opacity: 0.9;
+    }
+    
+    .liked-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 35px rgba(45, 70, 40, 0.15);
+    }
+    
+    .stat-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, #E83100, #FF6933);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2D4628;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    .liked-filters {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .filter-buttons {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .filter-btn {
+        background: rgba(232, 49, 0, 0.1);
+        color: #E83100;
+        border: 2px solid rgba(232, 49, 0, 0.2);
+        padding: 0.75rem 1.5rem;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .filter-btn:hover,
+    .filter-btn.active {
+        background: #E83100;
+        color: white;
+        border-color: #E83100;
+        transform: translateY(-2px);
+    }
+    
+    .liked-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .video-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+        position: relative;
+    }
+    
+    .video-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(45, 70, 40, 0.15);
+    }
+    
+    .video-thumbnail {
+        position: relative;
+        width: 100%;
+        height: 180px;
+        overflow: hidden;
+    }
+    
+    .video-thumbnail img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+    
+    .video-card:hover .video-thumbnail img {
+        transform: scale(1.05);
+    }
+    
+    .liked-badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: linear-gradient(135deg, #E83100, #FF6933);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 15px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        z-index: 2;
+    }
+    
+    .video-duration {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 0.25rem 0.5rem;
+        border-radius: 5px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    
+    .unlike-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(255, 255, 255, 0.9);
+        color: #E83100;
+        border: none;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        z-index: 2;
+    }
+    
+    .unlike-btn:hover {
+        background: #E83100;
+        color: white;
+        transform: scale(1.1);
+    }
+    
+    .video-info {
+        padding: 1.5rem;
+    }
+    
+    .video-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2D4628;
+        margin-bottom: 0.75rem;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    
+    .video-title a {
+        color: inherit;
+        text-decoration: none;
+    }
+    
+    .video-title a:hover {
+        color: #E83100;
+    }
+    
+    .video-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+    }
+    
+    .channel-info {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .channel-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+    
+    .channel-name {
+        color: #6c757d;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    .video-stats {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        color: #6c757d;
+        font-size: 0.85rem;
+    }
+    
+    .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    
+    .video-actions {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+    
+    .action-btn {
+        flex: 1;
+        padding: 0.75rem;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        text-decoration: none;
+        text-align: center;
+        display: inline-block;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #2D4628, #E83100);
+        color: white;
+    }
+    
+    .btn-outline {
+        background: transparent;
+        color: #E83100;
+        border: 2px solid #E83100;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(45, 70, 40, 0.3);
+        color: white;
+        text-decoration: none;
+    }
+    
+    .btn-outline:hover {
+        background: #E83100;
+        color: white;
+        text-decoration: none;
+    }
+    
+    .no-liked {
+        text-align: center;
+        padding: 3rem;
+        color: #6c757d;
+    }
+    
+    .no-liked i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        color: #E83100;
+    }
+    
+    .back-button {
+        background: linear-gradient(135deg, #2D4628, #E83100);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 25px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.3s ease;
+        margin-bottom: 2rem;
+    }
+    
+    .back-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(45, 70, 40, 0.3);
+        color: white;
+        text-decoration: none;
+    }
+    
+    .back-button i {
+        margin-right: 0.5rem;
+    }
+    
+    .sort-options {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .sort-options h3 {
+        color: #2D4628;
+        margin-bottom: 1rem;
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+    
+    .sort-buttons {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    
+    .sort-btn {
+        background: rgba(45, 70, 40, 0.1);
+        color: #2D4628;
+        border: 2px solid rgba(45, 70, 40, 0.2);
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        font-size: 0.9rem;
+    }
+    
+    .sort-btn:hover,
+    .sort-btn.active {
+        background: #2D4628;
+        color: white;
+        border-color: #2D4628;
+        transform: translateY(-2px);
+    }
+    
+    @media (max-width: 768px) {
+        .liked-container {
+            padding: 15px;
+        }
+        
+        .liked-header {
+            padding: 1.5rem;
+        }
+        
+        .liked-header h1 {
+            font-size: 2rem;
+        }
+        
+        .liked-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        .filter-buttons {
+            justify-content: center;
+        }
+        
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+        
+        .video-actions {
+            flex-direction: column;
+        }
+        
+        .sort-buttons {
+            justify-content: center;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="liked-container">
+    <!-- Кнопка назад -->
+    <a href="{% url 'accounts:dashboard' %}" class="back-button">
+        <i class="fas fa-arrow-left"></i>
+        Назад в личный кабинет
+    </a>
+    
+    <!-- Заголовок любимых видео -->
+    <div class="liked-header">
+        <h1><i class="fas fa-heart me-3"></i>Любимые видео</h1>
+        <p>Видео, которые вам понравились</p>
+    </div>
+    
+    <!-- Статистика любимых видео -->
+    <div class="liked-stats">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-heart"></i>
+            </div>
+            <div class="stat-number">{{ liked_videos.count }}</div>
+            <div class="stat-label">Всего любимых</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-number">{{ unique_channels|default:"0" }}</div>
+            <div class="stat-label">Уникальных каналов</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-number">{{ total_duration|default:"0" }}</div>
+            <div class="stat-label">Часов контента</div>
+        </div>
+    </div>
+    
+    <!-- Сортировка -->
+    <div class="sort-options">
+        <h3><i class="fas fa-sort me-2"></i>Сортировка</h3>
+        <div class="sort-buttons">
+            <button class="sort-btn active" data-sort="recent">Недавние</button>
+            <button class="sort-btn" data-sort="oldest">Старые</button>
+            <button class="sort-btn" data-sort="popular">Популярные</button>
+            <button class="sort-btn" data-sort="duration">По длительности</button>
+            <button class="sort-btn" data-sort="channel">По каналам</button>
+        </div>
+    </div>
+    
+    <!-- Фильтры -->
+    <div class="liked-filters">
+        <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">Все</button>
+            <button class="filter-btn" data-filter="today">Сегодня</button>
+            <button class="filter-btn" data-filter="week">Неделя</button>
+            <button class="filter-btn" data-filter="month">Месяц</button>
+            <button class="filter-btn" data-filter="year">Год</button>
+        </div>
+    </div>
+    
+    <!-- Сетка любимых видео -->
+    {% if liked_videos %}
+        <div class="liked-grid">
+            {% for video in liked_videos %}
+            <div class="video-card" data-video-id="{{ video.id }}">
+                <div class="video-thumbnail">
+                    {% if video.thumbnail %}
+                        <img src="{{ video.thumbnail.url }}" alt="{{ video.title }}">
+                    {% else %}
+                        <img src="{% static 'images/default-thumbnail.jpg' %}" alt="{{ video.title }}">
+                    {% endif %}
+                    
+                    <div class="liked-badge">
+                        <i class="fas fa-heart me-1"></i>Любимое
+                    </div>
+                    
+                    <div class="video-duration">
+                        {{ video.duration|default:"10:00" }}
+                    </div>
+                    
+                    <button class="unlike-btn" title="Убрать из любимых" onclick="unlikeVideo({{ video.id }})">
+                        <i class="fas fa-heart-broken"></i>
+                    </button>
+                </div>
+                
+                <div class="video-info">
+                    <h3 class="video-title">
+                        <a href="{% url 'videos:video_detail' slug=video.slug %}">
+                            {{ video.title }}
+                        </a>
+                    </h3>
+                    
+                    <div class="video-meta">
+                        <div class="channel-info">
+                            {% if video.author.user_profile.avatar %}
+                                <img src="{{ video.author.user_profile.avatar.url }}" alt="{{ video.author.username }}" class="channel-avatar">
+                            {% else %}
+                                <div class="channel-avatar bg-secondary d-flex align-items-center justify-content-center">
+                                    <i class="fas fa-user text-white fa-xs"></i>
+                                </div>
+                            {% endif %}
+                            <span class="channel-name">{{ video.author.username }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="video-stats">
+                        <div class="stat-item">
+                            <i class="fas fa-eye"></i>
+                            <span>{{ video.views|default:"0" }}</span>
+                        </div>
+                        <div class="stat-item">
+                            <i class="fas fa-heart"></i>
+                            <span>{{ video.likes.count|default:"0" }}</span>
+                        </div>
+                        <div class="stat-item">
+                            <i class="fas fa-comment"></i>
+                            <span>{{ video.comments.count|default:"0" }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="video-actions">
+                        <a href="{% url 'videos:video_detail' slug=video.slug %}" class="action-btn btn-primary">
+                            <i class="fas fa-play me-2"></i>Смотреть
+                        </a>
+                        <a href="{% url 'accounts:profile' username=video.author.username %}" class="action-btn btn-outline">
+                            <i class="fas fa-user me-2"></i>Канал
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="no-liked">
+            <i class="fas fa-heart"></i>
+            <h3>У вас пока нет любимых видео</h3>
+            <p>Лайкайте видео, чтобы они появились здесь</p>
+            <a href="{% url 'videos:home' %}" class="btn btn-primary mt-3">
+                <i class="fas fa-search me-2"></i>Найти видео
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Обработка фильтров
+    document.addEventListener('DOMContentLoaded', function() {
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const sortButtons = document.querySelectorAll('.sort-btn');
+        
+        filterButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Убираем активный класс у всех кнопок
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+                // Добавляем активный класс к нажатой кнопке
+                this.classList.add('active');
+                
+                // Здесь можно добавить логику фильтрации
+                const filter = this.dataset.filter;
+                console.log('Выбран фильтр:', filter);
+            });
+        });
+        
+        sortButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Убираем активный класс у всех кнопок
+                sortButtons.forEach(btn => btn.classList.remove('active'));
+                // Добавляем активный класс к нажатой кнопке
+                this.classList.add('active');
+                
+                // Здесь можно добавить логику сортировки
+                const sort = this.dataset.sort;
+                console.log('Выбрана сортировка:', sort);
+            });
+        });
+        
+        // Анимация появления карточек
+        const cards = document.querySelectorAll('.video-card');
+        cards.forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(30px)';
+            
+            setTimeout(() => {
+                card.style.transition = 'all 0.6s ease-out';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, index * 100);
+        });
+    });
+    
+    // Убрать из любимых
+    function unlikeVideo(videoId) {
+        if (confirm('Убрать это видео из любимых?')) {
+            // Здесь будет AJAX запрос для убирания лайка
+            console.log('Убирание лайка:', videoId);
+            
+            // Пока просто скрываем карточку с анимацией
+            const videoCard = document.querySelector(`[data-video-id="${videoId}"]`);
+            if (videoCard) {
+                videoCard.style.opacity = '0';
+                videoCard.style.transform = 'scale(0.8)';
+                setTimeout(() => {
+                    videoCard.remove();
+                }, 300);
+            }
+        }
+    }
+</script>
+{% endblock %}

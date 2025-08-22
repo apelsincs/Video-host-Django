@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+
+{% block title %}Личный кабинет - YouTube Clone{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Заголовок -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3">
+                <i class="fas fa-tachometer-alt me-2"></i>Личный кабинет
+            </h1>
+            <p class="text-muted">Добро пожаловать, {{ user.username }}!</p>
+        </div>
+    </div>
+
+    <!-- Статистика канала -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-video fa-2x text-primary mb-3"></i>
+                    <h5 class="card-title">{{ channel_stats.total_videos }}</h5>
+                    <p class="card-text text-muted">Всего видео</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-eye fa-2x text-success mb-3"></i>
+                    <h5 class="card-title">{{ channel_stats.total_views }}</h5>
+                    <p class="card-text text-muted">Всего просмотров</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-thumbs-up fa-2x text-warning mb-3"></i>
+                    <h5 class="card-title">{{ channel_stats.total_likes }}</h5>
+                    <p class="card-text text-muted">Всего лайков</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-users fa-2x text-info mb-3"></i>
+                    <h5 class="card-title">{{ channel_stats.subscribers }}</h5>
+                    <p class="card-text text-muted">Подписчиков</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Последние видео -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-film me-2"></i>Последние видео
+                    </h5>
+                    <a href="{% url 'videos:my_videos' %}" class="btn btn-outline-primary btn-sm">
+                        Все видео
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% for video in recent_videos %}
+                        <div class="d-flex align-items-center p-3 border-bottom">
+                            <div class="flex-shrink-0 me-3">
+                                {% if video.thumbnail %}
+                                    <img src="{{ video.thumbnail.url }}" class="rounded" width="80" height="45" alt="{{ video.title }}">
+                                {% else %}
+                                    <div class="bg-secondary rounded d-flex align-items-center justify-content-center" style="width: 80px; height: 45px;">
+                                        <i class="fas fa-video text-white"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">
+                                    <a href="{% url 'videos:video_detail' slug=video.slug %}" class="text-decoration-none">
+                                        {{ video.title|truncatechars:60 }}
+                                    </a>
+                                </h6>
+                                <div class="text-muted small">
+                                    <span><i class="fas fa-eye me-1"></i>{{ video.views }}</span>
+                                    <span class="ms-3"><i class="fas fa-thumbs-up me-1"></i>{{ video.get_likes_count }}</span>
+                                    <span class="ms-3">{{ video.created_at|timesince }} назад</span>
+                                </div>
+                            </div>
+                            <div class="flex-shrink-0">
+                                <a href="{% url 'videos:video_update' slug=video.slug %}" class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-video fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">У вас пока нет видео</h5>
+                            <p class="text-muted">Загрузите своё первое видео!</p>
+                            <a href="{% url 'videos:video_upload' %}" class="btn btn-primary">
+                                <i class="fas fa-upload me-2"></i>Загрузить видео
+                            </a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Боковая панель -->
+        <div class="col-lg-4">
+            <!-- Быстрые действия -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>Быстрые действия
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'videos:video_upload' %}" class="btn btn-primary">
+                            <i class="fas fa-upload me-2"></i>Загрузить видео
+                        </a>
+                        <a href="{% url 'accounts:profile_edit' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-user-edit me-2"></i>Редактировать профиль
+                        </a>
+                        <a href="{% url 'accounts:channel_analytics' %}" class="btn btn-outline-info">
+                            <i class="fas fa-chart-bar me-2"></i>Аналитика канала
+                        </a>
+                        <a href="{% url 'accounts:playlists' %}" class="btn btn-outline-success">
+                            <i class="fas fa-list me-2"></i>Мои плейлисты
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Уведомления -->
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="fas fa-bell me-2"></i>Уведомления
+                    </h6>
+                    <a href="{% url 'accounts:notifications' %}" class="btn btn-outline-primary btn-sm">
+                        Все
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% for notification in unread_notifications %}
+                        <div class="d-flex align-items-start mb-3">
+                            <div class="flex-shrink-0 me-2">
+                                {% if notification.notification_type == 'new_subscriber' %}
+                                    <i class="fas fa-user-plus text-success"></i>
+                                {% elif notification.notification_type == 'new_comment' %}
+                                    <i class="fas fa-comment text-info"></i>
+                                {% elif notification.notification_type == 'new_like' %}
+                                    <i class="fas fa-thumbs-up text-warning"></i>
+                                {% else %}
+                                    <i class="fas fa-bell text-primary"></i>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="small mb-1">{{ notification.title }}</h6>
+                                <p class="small text-muted mb-1">{{ notification.message|truncatechars:60 }}</p>
+                                <small class="text-muted">{{ notification.created_at|timesince }} назад</small>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="text-center">
+                            <i class="fas fa-bell-slash fa-2x text-muted mb-2"></i>
+                            <p class="text-muted small mb-0">Нет новых уведомлений</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Последняя активность -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Последняя активность
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% for activity in recent_activities %}
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="flex-shrink-0 me-2">
+                                {% if activity.activity_type == 'video_upload' %}
+                                    <i class="fas fa-upload text-primary"></i>
+                                {% elif activity.activity_type == 'video_like' %}
+                                    <i class="fas fa-thumbs-up text-warning"></i>
+                                {% elif activity.activity_type == 'video_comment' %}
+                                    <i class="fas fa-comment text-info"></i>
+                                {% elif activity.activity_type == 'subscription' %}
+                                    <i class="fas fa-user-plus text-success"></i>
+                                {% else %}
+                                    <i class="fas fa-circle text-muted"></i>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1">
+                                <small>{{ activity.get_activity_type_display }}</small>
+                                <br>
+                                <small class="text-muted">{{ activity.created_at|timesince }} назад</small>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="text-center">
+                            <i class="fas fa-history fa-2x text-muted mb-2"></i>
+                            <p class="text-muted small mb-0">Пока нет активности</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

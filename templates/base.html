@@ -1,0 +1,319 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}YouTube Clone{% endblock %}</title>
+    
+    <!-- Meta теги -->
+    <meta name="description" content="{% block description %}Современная платформа для просмотра и загрузки видео{% endblock %}">
+    <meta name="keywords" content="{% block keywords %}видео, стриминг, платформа, YouTube clone{% endblock %}">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}">
+    
+    <!-- Шрифты -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Кастомные стили -->
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+    
+    <!-- Дополнительные стили для конкретных страниц -->
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Навигационная панель -->
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container-fluid">
+            <!-- Логотип -->
+            <a class="navbar-brand" href="{% url 'videos:home' %}">
+                <i class="fas fa-play-circle text-danger me-2"></i>
+                <span>YouTube Clone</span>
+            </a>
+
+            <!-- Кнопка сворачивания для мобильных -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Поиск -->
+            <div class="navbar-search mx-auto">
+                <form class="search-form d-flex" role="search">
+                    <div class="search-input-wrapper">
+                        <input class="form-control search-input" type="search" placeholder="Поиск видео..." aria-label="Search">
+                        <button class="btn btn-outline-primary search-btn" type="submit">
+                            <i class="fas fa-search"></i>
+                        </button>
+                        <div class="search-results" style="display: none;"></div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Правая часть навигации -->
+            <div class="navbar-nav ms-auto">
+                {% if user.is_authenticated %}
+                    <!-- Уведомления -->
+                    <div class="nav-item dropdown">
+                        <a class="nav-link position-relative" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-bell"></i>
+                            {% if unread_notifications_count > 0 %}
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                    {{ unread_notifications_count }}
+                                </span>
+                            {% endif %}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end notification-dropdown">
+                            <li><h6 class="dropdown-header">Уведомления</h6></li>
+                            {% if unread_notifications_count > 0 %}
+                                <li><a class="dropdown-item" href="{% url 'accounts:notifications' %}">Показать все</a></li>
+                            {% else %}
+                                <li><span class="dropdown-item-text">Новых уведомлений нет</span></li>
+                            {% endif %}
+                        </ul>
+                    </div>
+
+                    <!-- Загрузка видео -->
+                    <div class="nav-item">
+                        <a class="nav-link" href="{% url 'videos:video_upload' %}" title="Загрузить видео">
+                            <i class="fas fa-upload"></i>
+                        </a>
+                    </div>
+
+                    <!-- Профиль пользователя -->
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                            {% if user.user_profile and user.user_profile.avatar %}
+                                <img src="{{ user.user_profile.avatar.url }}" alt="{{ user.username }}" class="user-avatar me-2">
+                            {% else %}
+                                <div class="user-avatar-placeholder me-2">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                            {% endif %}
+                            <span class="d-none d-md-inline">{{ user.username }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{% url 'accounts:dashboard' %}">
+                                <i class="fas fa-tachometer-alt me-2"></i>Личный кабинет
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:profile' username=user.username %}">
+                                <i class="fas fa-user me-2"></i>Мой профиль
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:profile_edit' %}">
+                                <i class="fas fa-cog me-2"></i>Настройки
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:watch_history' %}">
+                                <i class="fas fa-history me-2"></i>История просмотров
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:liked_videos' %}">
+                                <i class="fas fa-heart me-2"></i>Понравившиеся
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'account_logout' %}">
+                                <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                            </a></li>
+                        </ul>
+                    </div>
+                {% else %}
+                    <!-- Кнопки для неавторизованных пользователей -->
+                    <div class="nav-item">
+                        <a class="btn btn-outline-primary me-2" href="{% url 'account_login' %}">
+                            <i class="fas fa-sign-in-alt me-2"></i>Войти
+                        </a>
+                    </div>
+                    <div class="nav-item">
+                        <a class="btn btn-primary" href="{% url 'account_signup' %}">
+                            <i class="fas fa-user-plus me-2"></i>Регистрация
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <div class="main-wrapper">
+        <!-- Боковая панель -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h5><i class="fas fa-compass me-2"></i>Навигация</h5>
+            </div>
+            <nav class="sidebar-nav">
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'videos:home' %}">
+                            <i class="fas fa-home"></i>
+                            <span>Главная</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'videos:trending' %}">
+                            <i class="fas fa-fire"></i>
+                            <span>Тренды</span>
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:subscriptions' %}">
+                                <i class="fas fa-rss"></i>
+                                <span>Подписки</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:watch_history' %}">
+                                <i class="fas fa-history"></i>
+                                <span>История</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:liked_videos' %}">
+                                <i class="fas fa-heart"></i>
+                                <span>Понравившиеся</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:playlists' %}">
+                                <i class="fas fa-list"></i>
+                                <span>Плейлисты</span>
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    <!-- Категории -->
+                    {% if categories %}
+                        <li class="nav-item">
+                            <div class="nav-link">
+                                <i class="fas fa-tags"></i>
+                                <span>Категории</span>
+                            </div>
+                        </li>
+                        {% for category in categories %}
+                            {% if category.slug %}
+                                <li class="nav-item">
+                                    <a class="nav-link category-link" href="{% url 'videos:category' slug=category.slug %}">
+                                        <i class="fas fa-folder"></i>
+                                        <span>{{ category.name }}</span>
+                                    </a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Оверлей для мобильной боковой панели -->
+        <div class="sidebar-overlay"></div>
+
+        <!-- Основной контент -->
+        <main class="main-content">
+            <!-- Сообщения Django -->
+            {% if messages %}
+                <div class="messages-container">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% elif message.tags == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- Контент страницы -->
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5>О нас</h5>
+                    <p>Современная платформа для просмотра и загрузки видео с рекомендательной системой.</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>Быстрые ссылки</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="{% url 'videos:home' %}">Главная</a></li>
+                        <li><a href="{% url 'videos:trending' %}">Тренды</a></li>
+                        {% if user.is_authenticated %}
+                            <li><a href="{% url 'accounts:dashboard' %}">Личный кабинет</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Контакты</h5>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-envelope me-2"></i>support@youtubeclone.com</li>
+                        <li><i class="fas fa-phone me-2"></i>+7 (999) 123-45-67</li>
+                    </ul>
+                </div>
+            </div>
+            <hr>
+            <div class="row">
+                <div class="col-12 text-center">
+                    <p>&copy; 2025 YouTube Clone. Все права защищены.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Кастомный JavaScript -->
+    <script src="{% static 'js/main.js' %}"></script>
+    
+    <!-- Дополнительный JavaScript для конкретных страниц -->
+    {% block extra_js %}{% endblock %}
+
+    <!-- CSRF токен для AJAX запросов -->
+    <script>
+        // Получение CSRF токена для AJAX запросов
+        function getCSRFToken() {
+            const name = 'csrftoken';
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Добавление CSRF токена ко всем AJAX запросам
+        document.addEventListener('DOMContentLoaded', function() {
+            const csrfToken = getCSRFToken();
+            if (csrfToken) {
+                // Добавляем токен к заголовкам всех fetch запросов
+                const originalFetch = window.fetch;
+                window.fetch = function(url, options = {}) {
+                    if (options.method && options.method !== 'GET') {
+                        options.headers = {
+                            ...options.headers,
+                            'X-CSRFToken': csrfToken
+                        };
+                    }
+                    return originalFetch(url, options);
+                };
+            }
+        });
+    </script>
+</body>
+</html>

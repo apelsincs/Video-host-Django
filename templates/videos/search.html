@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}Поиск{% if query %}: {{ query }}{% endif %} - YouTube Clone{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Заголовок поиска -->
+    <div class="row mb-4">
+        <div class="col">
+            {% if query %}
+                <h1 class="h3">Результаты поиска: "{{ query }}"</h1>
+                <p class="text-muted">Найдено {{ videos.count }} видео</p>
+            {% else %}
+                <h1 class="h3">Поиск видео</h1>
+                <p class="text-muted">Введите запрос в строку поиска выше</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Расширенный поиск -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <button class="btn btn-link p-0" type="button" data-bs-toggle="collapse" data-bs-target="#advancedSearch">
+                            <i class="fas fa-filter me-2"></i>Расширенный поиск
+                        </button>
+                    </h6>
+                </div>
+                <div class="collapse" id="advancedSearch">
+                    <div class="card-body">
+                        <form method="GET" action="{% url 'videos:search' %}">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label for="q" class="form-label">Поисковый запрос</label>
+                                    <input type="text" class="form-control" id="q" name="q" value="{{ query }}" placeholder="Поиск видео...">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="category" class="form-label">Категория</label>
+                                    <select class="form-select" id="category" name="category">
+                                        <option value="">Все категории</option>
+                                        {% for category in categories %}
+                                            <option value="{{ category.slug }}"{% if request.GET.category == category.slug %} selected{% endif %}>
+                                                {{ category.name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="sort_by" class="form-label">Сортировка</label>
+                                    <select class="form-select" id="sort_by" name="sort_by">
+                                        <option value="relevance"{% if request.GET.sort_by == 'relevance' %} selected{% endif %}>По релевантности</option>
+                                        <option value="date"{% if request.GET.sort_by == 'date' %} selected{% endif %}>По дате</option>
+                                        <option value="views"{% if request.GET.sort_by == 'views' %} selected{% endif %}>По просмотрам</option>
+                                        <option value="likes"{% if request.GET.sort_by == 'likes' %} selected{% endif %}>По лайкам</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="fas fa-search me-2"></i>Найти
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Результаты поиска -->
+    {% if query %}
+        <div class="row">
+            <div class="col">
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-3">
+                    {% for video in videos %}
+                    <div class="col">
+                        <div class="card video-card h-100">
+                            <div class="video-thumbnail">
+                                {% if video.thumbnail %}
+                                    <img src="{{ video.thumbnail.url }}" class="card-img-top" alt="{{ video.title }}">
+                                {% else %}
+                                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 150px;">
+                                        <i class="fas fa-video text-white fa-2x"></i>
+                                    </div>
+                                {% endif %}
+                                {% if video.duration %}
+                                    <span class="video-duration">{{ video.duration|time:"i:s" }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <a href="{% url 'videos:video_detail' slug=video.slug %}" class="text-decoration-none text-dark">
+                                        {{ video.title|truncatechars:50 }}
+                                    </a>
+                                </h6>
+                                <p class="card-text small text-muted">
+                                    <a href="{% url 'videos:user_videos' username=video.author.username %}" class="text-decoration-none">
+                                        {{ video.author.username }}
+                                    </a>
+                                </p>
+                                <p class="card-text small">
+                                    <span class="badge bg-light text-dark">{{ video.category.name }}</span>
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="fas fa-eye me-1"></i>{{ video.views }}
+                                    </small>
+                                    <small class="text-muted">
+                                        {{ video.created_at|timesince }} назад
+                                    </small>
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="fas fa-thumbs-up me-1"></i>{{ video.get_likes_count }}
+                                        <i class="fas fa-comment ms-2 me-1"></i>{{ video.get_comments_count }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-12">
+                        <div class="text-center py-5">
+                            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                            <h4 class="text-muted">Ничего не найдено</h4>
+                            <p class="text-muted">Попробуйте изменить поисковый запрос или фильтры</p>
+                            <a href="{% url 'videos:search' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-redo me-2"></i>Очистить поиск
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Пагинация -->
+        {% if is_paginated %}
+        <div class="row mt-4">
+            <div class="col">
+                <nav aria-label="Навигация по страницам">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?q={{ query }}&page=1">&laquo; Первая</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?q={{ query }}&page={{ page_obj.previous_page_number }}">Предыдущая</a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">
+                                Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+                            </span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?q={{ query }}&page={{ page_obj.next_page_number }}">Следующая</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?q={{ query }}&page={{ page_obj.paginator.num_pages }}">Последняя &raquo;</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        </div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

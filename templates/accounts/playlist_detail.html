@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ playlist.name }} - YouTube Clone{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Заголовок плейлиста -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h1 class="h3">
+                        <i class="fas fa-list me-2"></i>{{ playlist.name }}
+                    </h1>
+                    <p class="text-muted mb-2">
+                        Создан {{ playlist.creator.username }} • {{ playlist.created_at|timesince }} назад
+                    </p>
+                    {% if playlist.description %}
+                        <p class="mb-2">{{ playlist.description }}</p>
+                    {% endif %}
+                    <div class="d-flex gap-3">
+                        <span class="text-muted">
+                            <i class="fas fa-video me-1"></i>{{ playlist.get_videos_count }} видео
+                        </span>
+                        <span class="text-muted">
+                            <i class="fas fa-eye me-1"></i>{{ playlist.views }} просмотров
+                        </span>
+                        <span class="text-muted">
+                            <i class="fas fa-clock me-1"></i>{{ total_duration|default:"0:00" }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="d-flex flex-column gap-2">
+                    {% if user == playlist.creator %}
+                        <a href="{% url 'accounts:playlist_update' pk=playlist.pk %}" class="btn btn-outline-primary">
+                            <i class="fas fa-edit me-2"></i>Редактировать
+                        </a>
+                        <a href="{% url 'accounts:playlist_delete' pk=playlist.pk %}" class="btn btn-outline-danger">
+                            <i class="fas fa-trash me-2"></i>Удалить
+                        </a>
+                    {% endif %}
+                    
+                    {% if playlist.is_public %}
+                        <div class="text-center">
+                            {% if playlist.is_featured %}
+                                <span class="badge bg-warning">Рекомендуемый</span>
+                            {% endif %}
+                            <span class="badge bg-success">Публичный</span>
+                        </div>
+                    {% else %}
+                        <span class="badge bg-secondary">Приватный</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Видео в плейлисте -->
+    <div class="row">
+        <div class="col">
+            {% if playlist_videos %}
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-3">
+                    {% for playlist_video in playlist_videos %}
+                    <div class="col">
+                        <div class="card video-card h-100">
+                            <div class="video-thumbnail position-relative">
+                                {% if playlist_video.video.thumbnail %}
+                                    <img src="{{ playlist_video.video.thumbnail.url }}" class="card-img-top" alt="{{ playlist_video.video.title }}">
+                                {% else %}
+                                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 150px;">
+                                        <i class="fas fa-video text-white fa-2x"></i>
+                                    </div>
+                                {% endif %}
+                                
+                                <!-- Позиция в плейлисте -->
+                                <div class="position-absolute top-0 start-0 m-2">
+                                    <span class="badge bg-dark">{{ playlist_video.position }}</span>
+                                </div>
+                                
+                                {% if playlist_video.video.duration %}
+                                    <span class="video-duration">{{ playlist_video.video.duration|time:"i:s" }}</span>
+                                {% endif %}
+                                
+                                <!-- Кнопки управления для создателя плейлиста -->
+                                {% if user == playlist.creator %}
+                                    <div class="position-absolute top-0 end-0 m-2">
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li>
+                                                    <a class="dropdown-item" href="#" onclick="moveVideo({{ playlist_video.id }}, 'up')">
+                                                        <i class="fas fa-arrow-up me-2"></i>Переместить вверх
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item" href="#" onclick="moveVideo({{ playlist_video.id }}, 'down')">
+                                                        <i class="fas fa-arrow-down me-2"></i>Переместить вниз
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <a class="dropdown-item text-danger" href="#" onclick="removeFromPlaylist({{ playlist_video.id }})">
+                                                        <i class="fas fa-trash me-2"></i>Убрать из плейлиста
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <a href="{% url 'videos:video_detail' slug=playlist_video.video.slug %}" class="text-decoration-none text-dark">
+                                        {{ playlist_video.video.title|truncatechars:50 }}
+                                    </a>
+                                </h6>
+                                <p class="card-text small text-muted">
+                                    <a href="{% url 'videos:user_videos' username=playlist_video.video.author.username %}" class="text-decoration-none">
+                                        {{ playlist_video.video.author.username }}
+                                    </a>
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="fas fa-eye me-1"></i>{{ playlist_video.video.views }}
+                                    </small>
+                                    <small class="text-muted">
+                                        {{ playlist_video.video.created_at|timesince }} назад
+                                    </small>
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="fas fa-thumbs-up me-1"></i>{{ playlist_video.video.get_likes_count }}
+                                        <i class="fas fa-comment ms-2 me-1"></i>{{ playlist_video.video.get_comments_count }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-list fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">Плейлист пуст</h4>
+                    <p class="text-muted">
+                        {% if user == playlist.creator %}
+                            Добавьте видео в свой плейлист!
+                        {% else %}
+                            В этом плейлисте пока нет видео
+                        {% endif %}
+                    </p>
+                    {% if user == playlist.creator %}
+                        <a href="{% url 'videos:home' %}" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>Найти видео для добавления
+                        </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Перемещение видео в плейлисте
+function moveVideo(playlistVideoId, direction) {
+    fetch(`/accounts/playlist/video/${playlistVideoId}/move/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            direction: direction
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Ошибка при перемещении видео');
+        }
+    });
+}
+
+// Удаление видео из плейлиста
+function removeFromPlaylist(playlistVideoId) {
+    if (confirm('Вы уверены, что хотите убрать это видео из плейлиста?')) {
+        fetch(`/accounts/playlist/video/${playlistVideoId}/remove/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Ошибка при удалении видео из плейлиста');
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

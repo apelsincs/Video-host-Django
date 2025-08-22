@@ -1,0 +1,593 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}История просмотров - {{ user.username }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .history-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .history-header {
+        background: linear-gradient(135deg, #2D4628 0%, #E83100 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+    
+    .history-header h1 {
+        margin: 0;
+        font-size: 2.5rem;
+        font-weight: 700;
+    }
+    
+    .history-header p {
+        margin: 1rem 0 0 0;
+        font-size: 1.1rem;
+        opacity: 0.9;
+    }
+    
+    .history-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 35px rgba(45, 70, 40, 0.15);
+    }
+    
+    .stat-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, #E83100, #FF6933);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2D4628;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    .history-filters {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .filter-buttons {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .filter-btn {
+        background: rgba(232, 49, 0, 0.1);
+        color: #E83100;
+        border: 2px solid rgba(232, 49, 0, 0.2);
+        padding: 0.75rem 1.5rem;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .filter-btn:hover,
+    .filter-btn.active {
+        background: #E83100;
+        color: white;
+        border-color: #E83100;
+        transform: translateY(-2px);
+    }
+    
+    .history-list {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .history-item {
+        display: flex;
+        align-items: center;
+        padding: 1.5rem;
+        border-bottom: 1px solid rgba(232, 49, 0, 0.1);
+        transition: all 0.3s ease;
+        position: relative;
+    }
+    
+    .history-item:last-child {
+        border-bottom: none;
+    }
+    
+    .history-item:hover {
+        background-color: rgba(232, 49, 0, 0.05);
+        transform: translateX(5px);
+    }
+    
+    .video-thumbnail {
+        width: 120px;
+        height: 68px;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-right: 1.5rem;
+        flex-shrink: 0;
+    }
+    
+    .video-thumbnail img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+    
+    .history-item:hover .video-thumbnail img {
+        transform: scale(1.05);
+    }
+    
+    .video-info {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .video-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2D4628;
+        margin-bottom: 0.5rem;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    
+    .video-title a {
+        color: inherit;
+        text-decoration: none;
+    }
+    
+    .video-title a:hover {
+        color: #E83100;
+    }
+    
+    .video-meta {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 0.5rem;
+        flex-wrap: wrap;
+    }
+    
+    .channel-info {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .channel-avatar {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+    
+    .channel-name {
+        color: #6c757d;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    .video-stats {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        color: #6c757d;
+        font-size: 0.85rem;
+    }
+    
+    .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    
+    .watch-progress {
+        background: rgba(232, 49, 0, 0.1);
+        border-radius: 10px;
+        height: 6px;
+        margin-top: 0.5rem;
+        overflow: hidden;
+    }
+    
+    .progress-bar {
+        background: linear-gradient(135deg, #E83100, #FF6933);
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.3s ease;
+    }
+    
+    .watch-time {
+        color: #6c757d;
+        font-size: 0.8rem;
+        margin-top: 0.25rem;
+    }
+    
+    .history-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-left: 1rem;
+        flex-shrink: 0;
+    }
+    
+    .action-btn {
+        background: rgba(232, 49, 0, 0.1);
+        color: #E83100;
+        border: none;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .action-btn:hover {
+        background: #E83100;
+        color: white;
+        transform: scale(1.1);
+    }
+    
+    .remove-btn {
+        background: rgba(220, 53, 69, 0.1);
+        color: #dc3545;
+    }
+    
+    .remove-btn:hover {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .no-history {
+        text-align: center;
+        padding: 3rem;
+        color: #6c757d;
+    }
+    
+    .no-history i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        color: #E83100;
+    }
+    
+    .clear-history {
+        background: linear-gradient(135deg, #dc3545, #E83100);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        margin-bottom: 2rem;
+        cursor: pointer;
+    }
+    
+    .clear-history:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(220, 53, 69, 0.3);
+    }
+    
+    .back-button {
+        background: linear-gradient(135deg, #2D4628, #E83100);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 25px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.3s ease;
+        margin-bottom: 2rem;
+    }
+    
+    .back-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(45, 70, 40, 0.3);
+        color: white;
+        text-decoration: none;
+    }
+    
+    .back-button i {
+        margin-right: 0.5rem;
+    }
+    
+    @media (max-width: 768px) {
+        .history-container {
+            padding: 15px;
+        }
+        
+        .history-header {
+            padding: 1.5rem;
+        }
+        
+        .history-header h1 {
+            font-size: 2rem;
+        }
+        
+        .history-item {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 1rem;
+        }
+        
+        .video-thumbnail {
+            width: 100%;
+            height: 120px;
+            margin-right: 0;
+            margin-bottom: 1rem;
+        }
+        
+        .history-actions {
+            margin-left: 0;
+            margin-top: 1rem;
+            align-self: flex-end;
+        }
+        
+        .filter-buttons {
+            justify-content: center;
+        }
+        
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-container">
+    <!-- Кнопка назад -->
+    <a href="{% url 'accounts:dashboard' %}" class="back-button">
+        <i class="fas fa-arrow-left"></i>
+        Назад в личный кабинет
+    </a>
+    
+    <!-- Заголовок истории -->
+    <div class="history-header">
+        <h1><i class="fas fa-history me-3"></i>История просмотров</h1>
+        <p>Видео, которые вы смотрели</p>
+    </div>
+    
+    <!-- Статистика просмотров -->
+    <div class="history-stats">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-eye"></i>
+            </div>
+            <div class="stat-number">{{ watch_history.count }}</div>
+            <div class="stat-label">Всего просмотров</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-number">{{ total_watch_time|default:"0" }}</div>
+            <div class="stat-label">Часов просмотра</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-calendar"></i>
+            </div>
+            <div class="stat-number">{{ unique_days|default:"0" }}</div>
+            <div class="stat-label">Дней активности</div>
+        </div>
+    </div>
+    
+    <!-- Кнопка очистки истории -->
+    <div class="text-center mb-3">
+        <button class="clear-history" onclick="clearHistory()">
+            <i class="fas fa-trash me-2"></i>Очистить историю
+        </button>
+    </div>
+    
+    <!-- Фильтры -->
+    <div class="history-filters">
+        <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">Все</button>
+            <button class="filter-btn" data-filter="today">Сегодня</button>
+            <button class="filter-btn" data-filter="week">Неделя</button>
+            <button class="filter-btn" data-filter="month">Месяц</button>
+        </div>
+    </div>
+    
+    <!-- Список истории -->
+    {% if watch_history %}
+        <div class="history-list">
+            {% for history_item in watch_history %}
+            <div class="history-item" data-video-id="{{ history_item.video.id }}">
+                <div class="video-thumbnail">
+                    {% if history_item.video.thumbnail %}
+                        <img src="{{ history_item.video.thumbnail.url }}" alt="{{ history_item.video.title }}">
+                    {% else %}
+                        <img src="{% static 'images/default-thumbnail.jpg' %}" alt="{{ history_item.video.title }}">
+                    {% endif %}
+                </div>
+                
+                <div class="video-info">
+                    <h3 class="video-title">
+                        <a href="{% url 'videos:video_detail' slug=history_item.video.slug %}">
+                            {{ history_item.video.title }}
+                        </a>
+                    </h3>
+                    
+                    <div class="video-meta">
+                        <div class="channel-info">
+                            {% if history_item.video.author.user_profile.avatar %}
+                                <img src="{{ history_item.video.author.user_profile.avatar.url }}" alt="{{ history_item.video.author.username }}" class="channel-avatar">
+                            {% else %}
+                                <div class="channel-avatar bg-secondary d-flex align-items-center justify-content-center">
+                                    <i class="fas fa-user text-white fa-xs"></i>
+                                </div>
+                            {% endif %}
+                            <span class="channel-name">{{ history_item.video.author.username }}</span>
+                        </div>
+                        
+                        <div class="video-stats">
+                            <div class="stat-item">
+                                <i class="fas fa-eye"></i>
+                                <span>{{ history_item.video.views|default:"0" }}</span>
+                            </div>
+                            <div class="stat-item">
+                                <i class="fas fa-heart"></i>
+                                <span>{{ history_item.video.likes.count|default:"0" }}</span>
+                            </div>
+                            <div class="stat-item">
+                                <i class="fas fa-comment"></i>
+                                <span>{{ history_item.video.comments.count|default:"0" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="watch-progress">
+                        <div class="progress-bar" style="width: {{ history_item.watch_percentage|default:0 }}%"></div>
+                    </div>
+                    
+                    <div class="watch-time">
+                        Смотрели {{ history_item.watched_at|timesince }} назад • 
+                        Прогресс: {{ history_item.watch_percentage|default:0 }}%
+                    </div>
+                </div>
+                
+                <div class="history-actions">
+                    <button class="action-btn" title="Продолжить просмотр" onclick="continueWatching('{{ history_item.video.slug }}')">
+                        <i class="fas fa-play"></i>
+                    </button>
+                    <button class="action-btn remove-btn" title="Убрать из истории" onclick="removeFromHistory({{ history_item.video.id }})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="no-history">
+            <i class="fas fa-history"></i>
+            <h3>История просмотров пуста</h3>
+            <p>Начните смотреть видео, чтобы они появились здесь</p>
+            <a href="{% url 'videos:home' %}" class="btn btn-primary mt-3">
+                <i class="fas fa-search me-2"></i>Найти видео
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Обработка фильтров
+    document.addEventListener('DOMContentLoaded', function() {
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        
+        filterButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Убираем активный класс у всех кнопок
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+                // Добавляем активный класс к нажатой кнопке
+                this.classList.add('active');
+                
+                // Здесь можно добавить логику фильтрации
+                const filter = this.dataset.filter;
+                console.log('Выбран фильтр:', filter);
+            });
+        });
+        
+        // Анимация появления элементов
+        const historyItems = document.querySelectorAll('.history-item');
+        historyItems.forEach((item, index) => {
+            item.style.opacity = '0';
+            item.style.transform = 'translateX(-30px)';
+            
+            setTimeout(() => {
+                item.style.transition = 'all 0.6s ease-out';
+                item.style.opacity = '1';
+                item.style.transform = 'translateX(0)';
+            }, index * 100);
+        });
+    });
+    
+    // Продолжить просмотр
+    function continueWatching(videoSlug) {
+        window.location.href = `/video/${videoSlug}/`;
+    }
+    
+    // Убрать из истории
+    function removeFromHistory(videoId) {
+        if (confirm('Убрать это видео из истории просмотров?')) {
+            // Здесь будет AJAX запрос для удаления из истории
+            console.log('Удаление из истории:', videoId);
+            
+            // Пока просто скрываем элемент
+            const historyItem = document.querySelector(`[data-video-id="${videoId}"]`);
+            if (historyItem) {
+                historyItem.style.opacity = '0';
+                historyItem.style.transform = 'translateX(30px)';
+                setTimeout(() => {
+                    historyItem.remove();
+                }, 300);
+            }
+        }
+    }
+    
+    // Очистить историю
+    function clearHistory() {
+        if (confirm('Вы уверены, что хотите очистить всю историю просмотров? Это действие нельзя отменить.')) {
+            // Здесь будет AJAX запрос для очистки истории
+            console.log('Очистка истории');
+            
+            // Пока просто перезагружаем страницу
+            location.reload();
+        }
+    }
+</script>
+{% endblock %}

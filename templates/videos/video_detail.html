@@ -1,0 +1,390 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ video.title }} - YouTube Clone{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Основное видео -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body p-0">
+                    <!-- Видеоплеер -->
+                    <div class="ratio ratio-16x9">
+                        {% if video.video_file %}
+                            <video controls class="rounded-top" poster="{% if video.thumbnail %}{{ video.thumbnail.url }}{% endif %}">
+                                <source src="{{ video.video_file.url }}" type="video/mp4">
+                                Ваш браузер не поддерживает воспроизведение видео.
+                            </video>
+                        {% else %}
+                            <div class="d-flex align-items-center justify-content-center bg-dark text-white rounded-top">
+                                <div class="text-center">
+                                    <i class="fas fa-video fa-3x mb-3"></i>
+                                    <p>Видео недоступно</p>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Информация о видео -->
+                    <div class="p-3">
+                        <h1 class="h4 mb-3">{{ video.title }}</h1>
+                        
+                        <!-- Статистика и действия -->
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="d-flex align-items-center">
+                                <span class="text-muted me-3">
+                                    <i class="fas fa-eye me-1"></i>{{ video.views }} просмотров
+                                </span>
+                                <span class="text-muted">
+                                    {{ video.published_at|date:"d.m.Y" }}
+                                </span>
+                            </div>
+                            
+                            <!-- Кнопки действий -->
+                            <div class="d-flex gap-2">
+                                {% if user.is_authenticated %}
+                                    <button class="btn btn-outline-primary btn-sm like-btn" data-video-id="{{ video.id }}" data-action="like">
+                                        <i class="fas fa-thumbs-up me-1"></i>
+                                        <span class="likes-count">{{ video.get_likes_count }}</span>
+                                    </button>
+                                    <button class="btn btn-outline-secondary btn-sm like-btn" data-video-id="{{ video.id }}" data-action="dislike">
+                                        <i class="fas fa-thumbs-down me-1"></i>
+                                        <span class="dislikes-count">{{ video.get_dislikes_count }}</span>
+                                    </button>
+                                    <button class="btn btn-outline-info btn-sm">
+                                        <i class="fas fa-share me-1"></i>Поделиться
+                                    </button>
+                                    <div class="dropdown">
+                                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                            <i class="fas fa-plus me-1"></i>Сохранить
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li><a class="dropdown-item" href="#"><i class="fas fa-list me-2"></i>В плейлист</a></li>
+                                            <li><a class="dropdown-item" href="#"><i class="fas fa-clock me-2"></i>Смотреть позже</a></li>
+                                        </ul>
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted">
+                                        <i class="fas fa-thumbs-up me-1"></i>{{ video.get_likes_count }}
+                                        <i class="fas fa-thumbs-down ms-2 me-1"></i>{{ video.get_dislikes_count }}
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Информация об авторе -->
+                        <div class="d-flex align-items-center justify-content-between mb-3 p-3 bg-light rounded">
+                            <div class="d-flex align-items-center">
+                                {% if video.author.user_profile and video.author.user_profile.avatar %}
+                                    <img src="{{ video.author.user_profile.avatar.url }}" class="rounded-circle me-3" width="48" height="48" alt="{{ video.author.username }}">
+                                {% else %}
+                                    <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                                        <i class="fas fa-user text-white"></i>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h6 class="mb-1">
+                                        <a href="{% url 'videos:user_videos' username=video.author.username %}" class="text-decoration-none">
+                                            {{ video.author.username }}
+                                        </a>
+                                    </h6>
+                                    <small class="text-muted">Подписчиков: 1.2K</small>
+                                </div>
+                            </div>
+                            {% if user.is_authenticated and user != video.author %}
+                                <button class="btn btn-danger btn-sm subscribe-btn" data-username="{{ video.author.username }}">
+                                    <i class="fas fa-bell me-1"></i>Подписаться
+                                </button>
+                            {% endif %}
+                        </div>
+
+                        <!-- Описание -->
+                        {% if video.description %}
+                            <div class="mb-3">
+                                <h6>Описание:</h6>
+                                <div class="bg-light p-3 rounded">
+                                    <p class="mb-0">{{ video.description|linebreaks }}</p>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <!-- Категория и теги -->
+                        <div class="mb-3">
+                            <span class="badge bg-primary me-2">{{ video.category.name }}</span>
+                            {% if video.is_featured %}
+                                <span class="badge bg-warning">Рекомендуемое</span>
+                            {% endif %}
+                        </div>
+
+                        {% if video.author == user %}
+                            <!-- Действия автора -->
+                            <div class="d-flex gap-2 mb-3">
+                                <a href="{% url 'videos:video_update' slug=video.slug %}" class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-edit me-1"></i>Редактировать
+                                </a>
+                                <a href="{% url 'videos:video_delete' slug=video.slug %}" class="btn btn-outline-danger btn-sm">
+                                    <i class="fas fa-trash me-1"></i>Удалить
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Комментарии -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-comments me-2"></i>Комментарии ({{ video.get_comments_count }})
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if user.is_authenticated %}
+                        <!-- Форма добавления комментария -->
+                        <form method="post" action="{% url 'videos:add_comment' video_id=video.id %}" class="mb-4">
+                            {% csrf_token %}
+                            <div class="d-flex">
+                                {% if user.user_profile and user.user_profile.avatar %}
+                                    <img src="{{ user.user_profile.avatar.url }}" class="rounded-circle me-3" width="32" height="32" alt="{{ user.username }}">
+                                {% else %}
+                                    <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center me-3" style="width: 32px; height: 32px;">
+                                        <i class="fas fa-user text-white fa-sm"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="flex-grow-1">
+                                    {{ comment_form.content }}
+                                    <div class="d-flex justify-content-end mt-2">
+                                        <button type="submit" class="btn btn-primary btn-sm">
+                                            <i class="fas fa-paper-plane me-1"></i>Отправить
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="text-center py-3">
+                            <p class="text-muted">
+                                <a href="{% url 'account_login' %}">Войдите</a>, чтобы оставить комментарий
+                            </p>
+                        </div>
+                    {% endif %}
+
+                    <!-- Список комментариев -->
+                    {% for comment in comments %}
+                        <div class="d-flex mb-3">
+                            {% if comment.author.user_profile and comment.author.user_profile.avatar %}
+                                <img src="{{ comment.author.user_profile.avatar.url }}" class="rounded-circle me-3" width="32" height="32" alt="{{ comment.author.username }}">
+                            {% else %}
+                                <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center me-3" style="width: 32px; height: 32px;">
+                                    <i class="fas fa-user text-white fa-sm"></i>
+                                </div>
+                            {% endif %}
+                            <div class="flex-grow-1">
+                                <div class="bg-light p-3 rounded">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <strong>{{ comment.author.username }}</strong>
+                                        <small class="text-muted">{{ comment.created_at|timesince }} назад</small>
+                                    </div>
+                                    <p class="mb-0">{{ comment.content|linebreaks }}</p>
+                                </div>
+                                {% if user.is_authenticated %}
+                                    <div class="mt-2">
+                                        <button class="btn btn-link btn-sm p-0 text-muted comment-like-btn" data-comment-id="{{ comment.id }}" data-action="like">
+                                            <i class="fas fa-thumbs-up me-1"></i>{{ comment.get_likes_count }}
+                                        </button>
+                                        <button class="btn btn-link btn-sm p-0 text-muted ms-2 comment-like-btn" data-comment-id="{{ comment.id }}" data-action="dislike">
+                                            <i class="fas fa-thumbs-down me-1"></i>{{ comment.get_dislikes_count }}
+                                        </button>
+                                        <button class="btn btn-link btn-sm p-0 text-muted ms-2">
+                                            <i class="fas fa-reply me-1"></i>Ответить
+                                        </button>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-comments fa-2x text-muted mb-3"></i>
+                            <p class="text-muted">Пока нет комментариев. Будьте первым!</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Боковая панель с рекомендациями -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-fire me-2"></i>Рекомендуемые видео
+                    </h6>
+                </div>
+                <div class="card-body p-0">
+                    {% for similar_video in similar_videos %}
+                        <div class="d-flex p-3 border-bottom">
+                            <div class="flex-shrink-0 me-3">
+                                {% if similar_video.thumbnail %}
+                                    <img src="{{ similar_video.thumbnail.url }}" class="rounded" width="120" height="68" alt="{{ similar_video.title }}">
+                                {% else %}
+                                    <div class="bg-secondary rounded d-flex align-items-center justify-content-center" style="width: 120px; height: 68px;">
+                                        <i class="fas fa-video text-white"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1 min-width-0">
+                                <h6 class="mb-1">
+                                    <a href="{% url 'videos:video_detail' slug=similar_video.slug %}" class="text-decoration-none text-dark">
+                                        {{ similar_video.title|truncatechars:60 }}
+                                    </a>
+                                </h6>
+                                <p class="mb-1 small text-muted">{{ similar_video.author.username }}</p>
+                                <div class="small text-muted">
+                                    <span><i class="fas fa-eye me-1"></i>{{ similar_video.views }}</span>
+                                    <span class="ms-2">{{ similar_video.created_at|timesince }} назад</span>
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="p-3 text-center">
+                            <p class="text-muted mb-0">Нет рекомендаций</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Обработка лайков видео
+document.querySelectorAll('.like-btn').forEach(button => {
+    button.addEventListener('click', function() {
+        const videoId = this.dataset.videoId;
+        const action = this.dataset.action;
+        
+        fetch(`/video/${videoId}/like/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: `action=${action}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.querySelector('.likes-count').textContent = data.likes_count;
+            document.querySelector('.dislikes-count').textContent = data.dislikes_count;
+            
+            // Обновляем состояние кнопок
+            const likeBtn = document.querySelector('[data-action="like"]');
+            const dislikeBtn = document.querySelector('[data-action="dislike"]');
+            
+            if (data.liked) {
+                likeBtn.classList.remove('btn-outline-primary');
+                likeBtn.classList.add('btn-primary');
+            } else {
+                likeBtn.classList.remove('btn-primary');
+                likeBtn.classList.add('btn-outline-primary');
+            }
+            
+            if (data.disliked) {
+                dislikeBtn.classList.remove('btn-outline-secondary');
+                dislikeBtn.classList.add('btn-secondary');
+            } else {
+                dislikeBtn.classList.remove('btn-secondary');
+                dislikeBtn.classList.add('btn-outline-secondary');
+            }
+        });
+    });
+});
+
+// Обработка лайков комментариев
+document.querySelectorAll('.comment-like-btn').forEach(button => {
+    button.addEventListener('click', function() {
+        const commentId = this.dataset.commentId;
+        const action = this.dataset.action;
+        
+        fetch(`/comment/${commentId}/like/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: `action=${action}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            // Обновляем счетчики
+            const buttons = document.querySelectorAll(`[data-comment-id="${commentId}"]`);
+            buttons.forEach(btn => {
+                if (btn.dataset.action === 'like') {
+                    btn.innerHTML = `<i class="fas fa-thumbs-up me-1"></i>${data.likes_count}`;
+                } else if (btn.dataset.action === 'dislike') {
+                    btn.innerHTML = `<i class="fas fa-thumbs-down me-1"></i>${data.dislikes_count}`;
+                }
+            });
+        });
+    });
+});
+
+// Обработка подписки
+document.querySelector('.subscribe-btn')?.addEventListener('click', function() {
+    const username = this.dataset.username;
+    
+    fetch(`/accounts/subscribe/${username}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'subscribed') {
+            this.innerHTML = '<i class="fas fa-bell-slash me-1"></i>Отписаться';
+            this.classList.remove('btn-danger');
+            this.classList.add('btn-secondary');
+        } else {
+            this.innerHTML = '<i class="fas fa-bell me-1"></i>Подписаться';
+            this.classList.remove('btn-secondary');
+            this.classList.add('btn-danger');
+        }
+    });
+});
+
+// Отслеживание прогресса просмотра
+const video = document.querySelector('video');
+if (video) {
+    let watchedTime = 0;
+    let videoDuration = 0;
+    
+    video.addEventListener('loadedmetadata', function() {
+        videoDuration = this.duration;
+    });
+    
+    video.addEventListener('timeupdate', function() {
+        watchedTime = this.currentTime;
+        
+        // Отправляем данные каждые 10 секунд
+        if (watchedTime % 10 < 1) {
+            const completionRate = videoDuration > 0 ? watchedTime / videoDuration : 0;
+            
+            fetch(`/video/{{ video.id }}/track/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({
+                    duration: watchedTime,
+                    completion_rate: completionRate
+                })
+            });
+        }
+    });
+}
+</script>
+{% endblock %}

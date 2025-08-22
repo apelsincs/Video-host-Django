@@ -1,0 +1,511 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мои подписки - {{ user.username }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .subscriptions-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .subscriptions-header {
+        background: linear-gradient(135deg, #2D4628 0%, #E83100 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+    
+    .subscriptions-header h1 {
+        margin: 0;
+        font-size: 2.5rem;
+        font-weight: 700;
+    }
+    
+    .subscriptions-header p {
+        margin: 1rem 0 0 0;
+        font-size: 1.1rem;
+        opacity: 0.9;
+    }
+    
+    .subscriptions-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 35px rgba(45, 70, 40, 0.15);
+    }
+    
+    .stat-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, #E83100, #FF6933);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2D4628;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    .subscriptions-filters {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .filter-buttons {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .filter-btn {
+        background: rgba(232, 49, 0, 0.1);
+        color: #E83100;
+        border: 2px solid rgba(232, 49, 0, 0.2);
+        padding: 0.75rem 1.5rem;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .filter-btn:hover,
+    .filter-btn.active {
+        background: #E83100;
+        color: white;
+        border-color: #E83100;
+        transform: translateY(-2px);
+    }
+    
+    .subscriptions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .channel-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(232, 49, 0, 0.1);
+        border-radius: 15px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 32px rgba(45, 70, 40, 0.1);
+    }
+    
+    .channel-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(45, 70, 40, 0.15);
+    }
+    
+    .channel-header {
+        background: linear-gradient(135deg, #2D4628, #E83100);
+        color: white;
+        padding: 1.5rem;
+        text-align: center;
+        position: relative;
+    }
+    
+    .channel-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        margin: 0 auto 1rem;
+        object-fit: cover;
+    }
+    
+    .channel-name {
+        font-size: 1.3rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    
+    .channel-subscribers {
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+    
+    .unsubscribe-btn {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: none;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .unsubscribe-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: scale(1.1);
+    }
+    
+    .channel-content {
+        padding: 1.5rem;
+    }
+    
+    .channel-description {
+        color: #6c757d;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        margin-bottom: 1rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    
+    .channel-stats {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+        padding: 1rem 0;
+        border-top: 1px solid rgba(232, 49, 0, 0.1);
+        border-bottom: 1px solid rgba(232, 49, 0, 0.1);
+    }
+    
+    .stat-item {
+        text-align: center;
+        flex: 1;
+    }
+    
+    .stat-value {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2D4628;
+        display: block;
+    }
+    
+    .stat-label {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+    
+    .channel-actions {
+        display: flex;
+        gap: 0.75rem;
+    }
+    
+    .action-btn {
+        flex: 1;
+        padding: 0.75rem;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        text-decoration: none;
+        text-align: center;
+        display: inline-block;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #2D4628, #E83100);
+        color: white;
+    }
+    
+    .btn-outline {
+        background: transparent;
+        color: #E83100;
+        border: 2px solid #E83100;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(45, 70, 40, 0.3);
+        color: white;
+        text-decoration: none;
+    }
+    
+    .btn-outline:hover {
+        background: #E83100;
+        color: white;
+        text-decoration: none;
+    }
+    
+    .no-subscriptions {
+        text-align: center;
+        padding: 3rem;
+        color: #6c757d;
+    }
+    
+    .no-subscriptions i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        color: #E83100;
+    }
+    
+    .back-button {
+        background: linear-gradient(135deg, #2D4628, #E83100);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 25px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.3s ease;
+        margin-bottom: 2rem;
+    }
+    
+    .back-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(45, 70, 40, 0.3);
+        color: white;
+        text-decoration: none;
+    }
+    
+    .back-button i {
+        margin-right: 0.5rem;
+    }
+    
+    @media (max-width: 768px) {
+        .subscriptions-container {
+            padding: 15px;
+        }
+        
+        .subscriptions-header {
+            padding: 1.5rem;
+        }
+        
+        .subscriptions-header h1 {
+            font-size: 2rem;
+        }
+        
+        .subscriptions-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        .filter-buttons {
+            justify-content: center;
+        }
+        
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+        
+        .channel-actions {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="subscriptions-container">
+    <!-- Кнопка назад -->
+    <a href="{% url 'accounts:dashboard' %}" class="back-button">
+        <i class="fas fa-arrow-left"></i>
+        Назад в личный кабинет
+    </a>
+    
+    <!-- Заголовок подписок -->
+    <div class="subscriptions-header">
+        <h1><i class="fas fa-users me-3"></i>Мои подписки</h1>
+        <p>Каналы, на которые вы подписаны</p>
+    </div>
+    
+    <!-- Статистика подписок -->
+    <div class="subscriptions-stats">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-number">{{ subscriptions.count }}</div>
+            <div class="stat-label">Всего подписок</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-video"></i>
+            </div>
+            <div class="stat-number">{{ total_videos|default:"0" }}</div>
+            <div class="stat-label">Видео от подписок</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-number">{{ total_watch_time|default:"0" }}</div>
+            <div class="stat-label">Часов просмотра</div>
+        </div>
+    </div>
+    
+    <!-- Фильтры -->
+    <div class="subscriptions-filters">
+        <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">Все</button>
+            <button class="filter-btn" data-filter="recent">Недавние</button>
+            <button class="filter-btn" data-filter="popular">Популярные</button>
+            <button class="filter-btn" data-filter="active">Активные</button>
+        </div>
+    </div>
+    
+    <!-- Сетка подписок -->
+    {% if subscriptions %}
+        <div class="subscriptions-grid">
+            {% for subscription in subscriptions %}
+            <div class="channel-card">
+                <div class="channel-header">
+                    <button class="unsubscribe-btn" title="Отписаться" data-channel="{{ subscription.channel.username }}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    
+                    {% if subscription.channel.user_profile.avatar %}
+                        <img src="{{ subscription.channel.user_profile.avatar.url }}" alt="{{ subscription.channel.username }}" class="channel-avatar">
+                    {% else %}
+                        <div class="channel-avatar bg-light d-flex align-items-center justify-content-center">
+                            <i class="fas fa-user fa-2x text-muted"></i>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="channel-name">{{ subscription.channel.username }}</div>
+                    <div class="channel-subscribers">{{ subscription.channel.subscribers.count }} подписчиков</div>
+                </div>
+                
+                <div class="channel-content">
+                    <div class="channel-description">
+                        {% if subscription.channel.user_profile.bio %}
+                            {{ subscription.channel.user_profile.bio }}
+                        {% else %}
+                            Описание канала отсутствует
+                        {% endif %}
+                    </div>
+                    
+                    <div class="channel-stats">
+                        <div class="stat-item">
+                            <span class="stat-value">{{ subscription.channel.videos.count }}</span>
+                            <span class="stat-label">Видео</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">{{ subscription.channel.total_views|default:"0" }}</span>
+                            <span class="stat-label">Просмотры</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">{{ subscription.channel.total_likes|default:"0" }}</span>
+                            <span class="stat-label">Лайки</span>
+                        </div>
+                    </div>
+                    
+                    <div class="channel-actions">
+                        <a href="{% url 'accounts:profile' username=subscription.channel.username %}" class="action-btn btn-primary">
+                            <i class="fas fa-user me-2"></i>Профиль
+                        </a>
+                        <a href="{% url 'videos:user_videos' username=subscription.channel.username %}" class="action-btn btn-outline">
+                            <i class="fas fa-video me-2"></i>Видео
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="no-subscriptions">
+            <i class="fas fa-users"></i>
+            <h3>У вас пока нет подписок</h3>
+            <p>Найдите интересные каналы и подпишитесь на них!</p>
+            <a href="{% url 'videos:home' %}" class="btn btn-primary mt-3">
+                <i class="fas fa-search me-2"></i>Найти каналы
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Обработка фильтров
+    document.addEventListener('DOMContentLoaded', function() {
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        
+        filterButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Убираем активный класс у всех кнопок
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+                // Добавляем активный класс к нажатой кнопке
+                this.classList.add('active');
+                
+                // Здесь можно добавить логику фильтрации
+                const filter = this.dataset.filter;
+                console.log('Выбран фильтр:', filter);
+            });
+        });
+        
+        // Обработка отписки
+        const unsubscribeButtons = document.querySelectorAll('.unsubscribe-btn');
+        unsubscribeButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const channelUsername = this.dataset.channel;
+                if (confirm(`Вы уверены, что хотите отписаться от канала ${channelUsername}?`)) {
+                    // Здесь будет AJAX запрос для отписки
+                    console.log('Отписка от канала:', channelUsername);
+                    // Пока просто скрываем карточку
+                    this.closest('.channel-card').style.display = 'none';
+                }
+            });
+        });
+        
+        // Анимация появления карточек
+        const cards = document.querySelectorAll('.channel-card');
+        cards.forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(30px)';
+            
+            setTimeout(() => {
+                card.style.transition = 'all 0.6s ease-out';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, index * 100);
+        });
+    });
+</script>
+{% endblock %}

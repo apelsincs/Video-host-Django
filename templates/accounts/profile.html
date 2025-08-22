@@ -1,0 +1,334 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ profile_user.username }} - YouTube Clone{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Обложка профиля -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    {% if profile_user.user_profile and profile_user.user_profile.avatar %}
+                        <img src="{{ profile_user.user_profile.avatar.url }}" class="rounded-circle" width="120" height="120" alt="{{ profile_user.username }}">
+                    {% else %}
+                        <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center" style="width: 120px; height: 120px;">
+                            <i class="fas fa-user text-white fa-3x"></i>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="col">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h1 class="h3 mb-1">
+                                {% if profile_user.user_profile.channel_name %}
+                                    {{ profile_user.user_profile.channel_name }}
+                                {% else %}
+                                    {{ profile_user.username }}
+                                {% endif %}
+                            </h1>
+                            <p class="text-muted mb-2">@{{ profile_user.username }}</p>
+                            
+                            <!-- Статистика -->
+                            <div class="d-flex gap-4 mb-3">
+                                <div class="text-center">
+                                    <div class="fw-bold">{{ total_videos }}</div>
+                                    <small class="text-muted">видео</small>
+                                </div>
+                                <div class="text-center">
+                                    <div class="fw-bold">{{ total_views }}</div>
+                                    <small class="text-muted">просмотров</small>
+                                </div>
+                                <div class="text-center">
+                                    <div class="fw-bold">{{ subscribers_count }}</div>
+                                    <small class="text-muted">подписчиков</small>
+                                </div>
+                                <div class="text-center">
+                                    <div class="fw-bold">{{ subscriptions_count }}</div>
+                                    <small class="text-muted">подписок</small>
+                                </div>
+                            </div>
+
+                            <!-- Описание канала -->
+                            {% if profile_user.user_profile.channel_description %}
+                                <p class="mb-3">{{ profile_user.user_profile.channel_description|linebreaks }}</p>
+                            {% elif profile_user.user_profile.bio %}
+                                <p class="mb-3">{{ profile_user.user_profile.bio|linebreaks }}</p>
+                            {% endif %}
+
+                            <!-- Социальные сети -->
+                            {% if profile_user.user_profile %}
+                                <div class="d-flex gap-2">
+                                    {% if profile_user.user_profile.website %}
+                                        <a href="{{ profile_user.user_profile.website }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+                                            <i class="fas fa-globe me-1"></i>Сайт
+                                        </a>
+                                    {% endif %}
+                                    {% if profile_user.user_profile.twitter %}
+                                        <a href="{{ profile_user.user_profile.twitter }}" target="_blank" class="btn btn-outline-info btn-sm">
+                                            <i class="fab fa-twitter me-1"></i>Twitter
+                                        </a>
+                                    {% endif %}
+                                    {% if profile_user.user_profile.instagram %}
+                                        <a href="{{ profile_user.user_profile.instagram }}" target="_blank" class="btn btn-outline-danger btn-sm">
+                                            <i class="fab fa-instagram me-1"></i>Instagram
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Действия -->
+                        <div class="d-flex flex-column gap-2">
+                            {% if user == profile_user %}
+                                <a href="{% url 'accounts:profile_edit' %}" class="btn btn-primary">
+                                    <i class="fas fa-edit me-2"></i>Редактировать профиль
+                                </a>
+                                <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-tachometer-alt me-2"></i>Личный кабинет
+                                </a>
+                                <a href="{% url 'accounts:channel_analytics' %}" class="btn btn-outline-info">
+                                    <i class="fas fa-chart-bar me-2"></i>Аналитика
+                                </a>
+                            {% else %}
+                                {% if user.is_authenticated %}
+                                    <button class="btn btn-danger subscribe-btn" data-username="{{ profile_user.username }}">
+                                        {% if is_subscribed %}
+                                            <i class="fas fa-bell-slash me-2"></i>Отписаться
+                                        {% else %}
+                                            <i class="fas fa-bell me-2"></i>Подписаться
+                                        {% endif %}
+                                    </button>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Навигация по разделам -->
+    <ul class="nav nav-tabs mb-4" id="profileTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="videos-tab" data-bs-toggle="tab" data-bs-target="#videos" type="button" role="tab">
+                <i class="fas fa-video me-2"></i>Видео ({{ total_videos }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="playlists-tab" data-bs-toggle="tab" data-bs-target="#playlists" type="button" role="tab">
+                <i class="fas fa-list me-2"></i>Плейлисты
+            </button>
+        </li>
+        {% if user == profile_user %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="about-tab" data-bs-toggle="tab" data-bs-target="#about" type="button" role="tab">
+                    <i class="fas fa-info-circle me-2"></i>О канале
+                </button>
+            </li>
+        {% endif %}
+    </ul>
+
+    <!-- Содержимое вкладок -->
+    <div class="tab-content" id="profileTabsContent">
+        <!-- Видео -->
+        <div class="tab-pane fade show active" id="videos" role="tabpanel">
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-3">
+                {% for video in videos %}
+                <div class="col">
+                    <div class="card video-card h-100">
+                        <div class="video-thumbnail">
+                            {% if video.thumbnail %}
+                                <img src="{{ video.thumbnail.url }}" class="card-img-top" alt="{{ video.title }}">
+                            {% else %}
+                                <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 150px;">
+                                    <i class="fas fa-video text-white fa-2x"></i>
+                                </div>
+                            {% endif %}
+                            {% if video.duration %}
+                                <span class="video-duration">{{ video.duration|time:"i:s" }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <a href="{% url 'videos:video_detail' slug=video.slug %}" class="text-decoration-none text-dark">
+                                    {{ video.title|truncatechars:50 }}
+                                </a>
+                            </h6>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">
+                                    <i class="fas fa-eye me-1"></i>{{ video.views }}
+                                </small>
+                                <small class="text-muted">
+                                    {{ video.created_at|timesince }} назад
+                                </small>
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <i class="fas fa-thumbs-up me-1"></i>{{ video.get_likes_count }}
+                                    <i class="fas fa-comment ms-2 me-1"></i>{{ video.get_comments_count }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="text-center py-5">
+                        <i class="fas fa-video fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">
+                            {% if user == profile_user %}
+                                У вас пока нет видео
+                            {% else %}
+                                У этого пользователя пока нет видео
+                            {% endif %}
+                        </h4>
+                        {% if user == profile_user %}
+                            <p class="text-muted">Загрузите своё первое видео!</p>
+                            <a href="{% url 'videos:video_upload' %}" class="btn btn-primary">
+                                <i class="fas fa-upload me-2"></i>Загрузить видео
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Плейлисты -->
+        <div class="tab-pane fade" id="playlists" role="tabpanel">
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+                {% for playlist in playlists %}
+                <div class="col">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <a href="{% url 'accounts:playlist_detail' pk=playlist.pk %}" class="text-decoration-none">
+                                    <i class="fas fa-list me-2"></i>{{ playlist.name }}
+                                </a>
+                            </h6>
+                            <p class="card-text small text-muted">{{ playlist.description|truncatechars:100 }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">{{ playlist.get_videos_count }} видео</small>
+                                <small class="text-muted">{{ playlist.created_at|timesince }} назад</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="text-center py-5">
+                        <i class="fas fa-list fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">
+                            {% if user == profile_user %}
+                                У вас пока нет плейлистов
+                            {% else %}
+                                У этого пользователя пока нет публичных плейлистов
+                            {% endif %}
+                        </h4>
+                        {% if user == profile_user %}
+                            <a href="{% url 'accounts:playlist_create' %}" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Создать плейлист
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- О канале -->
+        {% if user == profile_user %}
+        <div class="tab-pane fade" id="about" role="tabpanel">
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="fas fa-info-circle me-2"></i>Информация о канале
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <dl class="row">
+                                <dt class="col-sm-3">Дата создания:</dt>
+                                <dd class="col-sm-9">{{ profile_user.date_joined|date:"d.m.Y" }}</dd>
+                                
+                                <dt class="col-sm-3">Общее время просмотра:</dt>
+                                <dd class="col-sm-9">{{ analytics.total_watch_time|default:"0" }}</dd>
+                                
+                                <dt class="col-sm-3">Всего просмотров:</dt>
+                                <dd class="col-sm-9">{{ total_views }}</dd>
+                                
+                                <dt class="col-sm-3">Всего лайков:</dt>
+                                <dd class="col-sm-9">{{ total_likes }}</dd>
+                                
+                                <dt class="col-sm-3">Email:</dt>
+                                <dd class="col-sm-9">{{ profile_user.email|default:"Не указан" }}</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="fas fa-chart-pie me-2"></i>Статистика
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>Средние просмотры на видео:</span>
+                                    <strong>{{ total_views|div:total_videos|floatformat:0|default:"0" }}</strong>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>Средние лайки на видео:</span>
+                                    <strong>{{ total_likes|div:total_videos|floatformat:0|default:"0" }}</strong>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>Подписчиков на видео:</span>
+                                    <strong>{{ subscribers_count|div:total_videos|floatformat:1|default:"0" }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Обработка подписки
+document.querySelector('.subscribe-btn')?.addEventListener('click', function() {
+    const username = this.dataset.username;
+    
+    fetch(`/accounts/subscribe/${username}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'subscribed') {
+            this.innerHTML = '<i class="fas fa-bell-slash me-2"></i>Отписаться';
+            this.classList.remove('btn-danger');
+            this.classList.add('btn-secondary');
+        } else {
+            this.innerHTML = '<i class="fas fa-bell me-2"></i>Подписаться';
+            this.classList.remove('btn-secondary');
+            this.classList.add('btn-danger');
+        }
+    });
+});
+</script>
+{% endblock %}
